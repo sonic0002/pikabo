@@ -213,7 +213,11 @@ exploring; for running tests the CLI is faster.
 
 Useful flags: `--headed`, `--grep`, `--bail`, `--timeout`, `--shots all|step-end|failures|none`,
 `--trace on|off|retain-on-failure`, `--video on`, `--browser-channel chromium|chrome|chrome-beta`,
-`--isolation fresh-profile|reset`, `--out <dir>`, `--no-color`.
+`--isolation fresh-profile|reset`, `--out <dir>`, `--locale <lang>`, `--viewport <WxH>`, `--no-color`.
+
+`--locale ja` is the only reliable way to test a localized extension: the page locale alone does
+not change what `chrome.i18n.getMessage` returns. Run the suite once per language with a
+separate `--out` for each.
 
 If `pikabo` is not on PATH, it has not been installed — see the pikabo README for running
 it from a clone (`node <repo>/dist/cli.js`) or via `npm link`.

@@ -113,7 +113,15 @@ export interface RunResult {
   finishedAt: string;
   durationMs: number;
   extension: ExtensionInfo;
-  browser: { name: string; channel?: string; version: string; headless: boolean; executablePath?: string };
+  browser: {
+    name: string;
+    channel?: string;
+    version: string;
+    headless: boolean;
+    executablePath?: string;
+    /** Browser UI language the run was forced into, when `--locale` was given. */
+    locale?: string;
+  };
   suites: SuiteResult[];
   totals: { suites: number; tests: number; passed: number; failed: number; skipped: number };
 }

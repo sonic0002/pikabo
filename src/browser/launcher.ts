@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type BrowserContext } from 'playwright-core';
+import { normaliseLocale, prepareUiLanguage, type UiLanguageSetup } from './ui-language.js';
 
 export interface LaunchOptions {
   /** Absolute or relative path to the unpacked extension directory. */
@@ -25,6 +26,12 @@ export interface LaunchOptions {
   debugPort?: boolean;
   /** Locale forced on the browser, so date/number assertions are stable. */
   locale?: string;
+  /**
+   * Browser UI language, which decides the `_locales` folder `chrome.i18n` reads. Setting this
+   * also sets `locale` unless that is given separately. See `ui-language.ts` for how each
+   * platform is switched.
+   */
+  uiLanguage?: string;
   timezone?: string;
 }
 
@@ -102,18 +109,31 @@ export async function launchBrowser(options: LaunchOptions): Promise<LaunchedBro
     ? resolve(options.profileDir)
     : mkdtempSync(join(tmpdir(), 'pikabo-profile-'));
 
+  const channel = options.browserPath
+    ? 'custom'
+    : options.browserChannel ?? process.env['PIKABO_BROWSER_CHANNEL'] ?? 'chromium';
+
+  let uiLanguage: UiLanguageSetup | undefined;
+  try {
+    uiLanguage = options.uiLanguage
+      ? prepareUiLanguage(options.uiLanguage, { browserPath: options.browserPath, channel })
+      : undefined;
+  } catch (err) {
+    if (!options.profileDir && !options.keepProfile) rmSync(profileDir, { recursive: true, force: true });
+    throw err;
+  }
+  const locale = options.locale ?? (options.uiLanguage ? normaliseLocale(options.uiLanguage) : 'en-US');
+
   const args = [
     ...extensionArgs(options.extensionPath),
     ...QUIET_ARGS,
     ...window.args,
     ...(options.debugPort === false ? [] : [DEBUG_PORT_ARG]),
+    ...(uiLanguage?.args ?? []),
     ...(options.extraArgs ?? []),
   ];
 
   let context: BrowserContext;
-  const channel = options.browserPath
-    ? 'custom'
-    : options.browserChannel ?? process.env['PIKABO_BROWSER_CHANNEL'] ?? 'chromium';
   try {
     context = await chromium.launchPersistentContext(profileDir, {
       // Extensions do not load in the headless shell. `channel: 'chromium'` selects the full
@@ -124,8 +144,9 @@ export async function launchBrowser(options: LaunchOptions): Promise<LaunchedBro
       args,
       viewport: window.viewport,
       acceptDownloads: true,
-      locale: options.locale ?? 'en-US',
+      locale,
       timezoneId: options.timezone,
+      ...(uiLanguage?.env ? { env: { ...process.env, ...uiLanguage.env } } : {}),
       ...(options.recordVideo && options.artifactsDir
         ? { recordVideo: { dir: join(options.artifactsDir, 'videos') } }
         : {}),
@@ -133,6 +154,10 @@ export async function launchBrowser(options: LaunchOptions): Promise<LaunchedBro
   } catch (err) {
     if (!options.profileDir && !options.keepProfile) rmSync(profileDir, { recursive: true, force: true });
     throw new BrowserLaunchError(err as Error, options);
+  } finally {
+    // Chrome has read its UI language by the time the launch resolves (or failed), so a macOS
+    // preference written for this launch can go straight back.
+    uiLanguage?.restore();
   }
 
   return {

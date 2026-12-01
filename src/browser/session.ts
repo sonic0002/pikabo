@@ -908,13 +908,36 @@ export class Session {
     // this tab to popup dimensions would shrink the webpage tab as well, leaving the developer
     // looking at a 400×600 slice after the webpage is brought back to the front. Headless pages
     // have independent emulated viewports, so popup sizing remains deterministic there.
+    //
+    // Headless Chrome also backs its tabs with one real window, and sizing the popup resizes that
+    // window. Emulated metrics hide it from the page, but chrome.tabs.captureVisibleTab reads the
+    // real window, so a screenshot extension would capture the page at popup size. The window's
+    // bounds are put back once the popup is up; the popup keeps its emulated size.
+    const restoreWindow = this.browser.headless && foreground ? await this.keepWindowBounds(foreground) : undefined;
     if (this.browser.headless) await page.setViewportSize(dims);
     await page.goto(extensionUrl(this.extension, this.extension.popup), { waitUntil: 'domcontentloaded' });
     this.pages.set('popup', page);
     this.active = 'popup';
 
     if (size?.keepPageActive !== false) await foreground?.bringToFront().catch(() => undefined);
+    await restoreWindow?.();
     return page;
+  }
+
+  /** Remember the real window bounds behind `page`; the returned function restores them. */
+  private async keepWindowBounds(page: Page): Promise<(() => Promise<void>) | undefined> {
+    try {
+      const cdp = await this.browser.context.newCDPSession(page);
+      const { windowId, bounds } = await cdp.send('Browser.getWindowForTarget');
+      return async () => {
+        await cdp
+          .send('Browser.setWindowBounds', { windowId, bounds: { width: bounds.width, height: bounds.height } })
+          .catch(() => undefined);
+        await cdp.detach().catch(() => undefined);
+      };
+    } catch {
+      return undefined;
+    }
   }
 
   /**

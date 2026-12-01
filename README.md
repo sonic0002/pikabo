@@ -185,6 +185,28 @@ tests so arbitrary service-worker globals cannot leak. Useful when profile reuse
 fresh-profile remains the simplest CI boundary. Use `closeOtherTabs` inside a test when an install
 or welcome tab would interfere before cleanup runs.
 
+## Running in another language
+
+`--locale` starts the browser in that UI language, so `chrome.i18n.getMessage` and `__MSG_*__`
+placeholders resolve from the matching `_locales` folder. It also sets the page locale
+(`navigator.language`, `Accept-Language`). Pair it with `--viewport` for fixed-size captures,
+for example localized Chrome Web Store screenshots:
+
+```bash
+for lang in en de ja zh-CN; do
+  pikabo run tests/store-shots.yaml --ext . --locale "$lang" --viewport 1280x800 --out "shots/$lang"
+done
+```
+
+Playwright's page locale alone does not change the extension's language. On Windows pikabo passes
+`--lang`, and on Linux it also sets `LANGUAGE`. On macOS Chrome only reads the per-app
+`AppleLanguages` preference, so pikabo writes it to the test browser's bundle
+(`com.google.chrome.for.testing` for the bundled Chromium) just before launch and restores it as soon
+as the browser is up. Because that preference is shared by every process using the same browser,
+avoid parallel macOS runs with different locales against the same browser. With
+`--browser-channel chrome` the preference is written to your everyday Chrome for those few
+seconds.
+
 ## What you get back
 
 Written to `pikabo-results/` (change with `--out`):
@@ -364,7 +386,7 @@ what makes content-script-only and MV2 extensions testable, since they have no w
 
 Common flags: `--ext`, `--out`, `--headed`, `--browser-path`, `--browser-channel`, `--timeout`,
 `--shots`, `--video`, `--gif`, `--reporter`, `--test`, `--grep`, `--bail`, `--isolation`,
-`--keep-profile`, `--no-color`.
+`--keep-profile`, `--locale`, `--viewport`, `--no-color`.
 
 Something misbehaving? [docs/troubleshooting.md](docs/troubleshooting.md).
 

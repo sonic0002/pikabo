@@ -44,6 +44,8 @@ interface CommonFlags {
   bail?: boolean;
   /** Commander sets this false when `--no-clean` is passed, true otherwise. */
   clean?: boolean;
+  locale?: string;
+  viewport?: string;
 }
 
 function withCommonFlags(cmd: Command): Command {
@@ -64,7 +66,9 @@ function withCommonFlags(cmd: Command): Command {
     .addOption(new Option('--test <name>', 'run tests whose name exactly matches').conflicts('grep'))
     .option('-g, --grep <pattern>', 'only run tests whose name matches')
     .option('--bail', 'stop after the first failing test')
-    .option('--no-clean', 'keep artifacts from the previous run instead of clearing --out');
+    .option('--no-clean', 'keep artifacts from the previous run instead of clearing --out')
+    .option('--locale <lang>', 'browser UI language for chrome.i18n, e.g. ja, de, zh-CN (also sets the page locale)')
+    .option('--viewport <WxH>', 'page viewport size, e.g. 1280x800');
 }
 
 function toRunOptions(flags: CommonFlags): RunOptions {
@@ -84,8 +88,16 @@ function toRunOptions(flags: CommonFlags): RunOptions {
     testName: flags.test,
     bail: flags.bail,
     clean: flags.clean,
+    locale: flags.locale,
+    viewport: flags.viewport ? parseViewport(flags.viewport) : undefined,
     onEvent: reporterEvents(),
   };
+}
+
+function parseViewport(value: string): { width: number; height: number } {
+  const match = /^\s*(\d+)\s*[x×,]\s*(\d+)\s*$/i.exec(value);
+  if (!match) fail(`Invalid --viewport ${JSON.stringify(value)}. Use WIDTHxHEIGHT, for example 1280x800.`);
+  return { width: Number(match[1]), height: Number(match[2]) };
 }
 
 function toReportOptions(flags: CommonFlags): ReportOptions {

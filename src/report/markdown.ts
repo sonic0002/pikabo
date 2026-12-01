@@ -22,7 +22,8 @@ export function renderMarkdown(result: RunResult): string {
   lines.push(
     `\`${result.extension.id}\` · v${result.extension.version} · MV${result.extension.manifestVersion} · ` +
       `${result.browser.headless ? 'headless' : 'headed'} ${result.browser.channel ?? result.browser.name}` +
-      (result.browser.version ? ` ${result.browser.version}` : ''),
+      (result.browser.version ? ` ${result.browser.version}` : '') +
+      (result.browser.locale ? ` · locale ${result.browser.locale}` : ''),
   );
   lines.push('');
 

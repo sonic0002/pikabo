@@ -17,6 +17,7 @@ import type {
   Test,
   TestResult,
 } from '../types.js';
+import { normaliseLocale } from '../browser/ui-language.js';
 import { interpolate } from './interpolate.js';
 import { readStep } from './parse.js';
 import { STEP_HANDLERS, type StepContext } from './steps/index.js';
@@ -49,6 +50,14 @@ export interface RunOptions {
   bail?: boolean;
   /** Clear artefacts from the previous run before starting. Defaults to true. */
   clean?: boolean;
+  /**
+   * Run the browser in this UI language, so `chrome.i18n` and `__MSG_*__` resolve from the
+   * matching `_locales` folder. Also sets the page locale. Defaults to `en-US` page locale and
+   * the machine's UI language.
+   */
+  locale?: string;
+  /** Page viewport, for example 1280×800 for Chrome Web Store screenshots. */
+  viewport?: { width: number; height: number };
   onEvent?: (event: RunEvent) => void;
 }
 
@@ -100,6 +109,8 @@ export async function runSuites(suites: LoadedSuite[], options: RunOptions): Pro
     keepProfile: options.keepProfile,
     artifactsDir: options.outDir,
     recordVideo,
+    uiLanguage: options.locale,
+    viewport: options.viewport,
   };
 
   // Fresh profiles are the correctness-first default. Recording also needs one session per test
@@ -222,6 +233,7 @@ export async function runSuites(suites: LoadedSuite[], options: RunOptions): Pro
       version: '',
       headless: options.headless ?? true,
       executablePath: options.browserPath,
+      ...(options.locale ? { locale: normaliseLocale(options.locale) } : {}),
     },
     suites: results,
     totals: tally(results),
@@ -241,6 +253,7 @@ function describeBrowser(session: Session): RunResult['browser'] {
     version: session.browser.version,
     headless: session.browser.headless,
     executablePath: session.browser.executablePath,
+    ...(session.options.uiLanguage ? { locale: normaliseLocale(session.options.uiLanguage) } : {}),
   };
 }
 
