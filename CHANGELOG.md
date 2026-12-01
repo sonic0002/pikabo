@@ -24,6 +24,10 @@ is a minor version bump and is listed under **Changed** with the migration.
   resized the one window behind every tab, so `chrome.tabs.captureVisibleTab` captured the page at
   popup size and screenshot extensions produced cropped images. The window's bounds are now
   restored once the popup is open.
+- **`reset` isolation no longer fails on newer Microsoft Edge.** Visiting an extension page
+  recorded its origin as `"null"` (Node's URL parser does not know `chrome-extension:`), and
+  Edge now rejects `Storage.clearDataForOrigin` for that value. The origin is now built from the
+  URL's scheme and host.
 
 ## [0.2.0] — 2026-11-11
 

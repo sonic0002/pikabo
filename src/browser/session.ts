@@ -1172,8 +1172,11 @@ export class Session {
   private rememberOrigin(url: string): void {
     try {
       const parsed = new URL(url);
-      if (['http:', 'https:', 'chrome-extension:'].includes(parsed.protocol)) {
-        this.visitedOrigins.add(parsed.origin);
+      // Node's URL only knows the web's special schemes, so `origin` is the string "null" for
+      // chrome-extension: URLs. Build it from the parts instead; newer Edge rejects
+      // Storage.clearDataForOrigin("null") outright.
+      if (['http:', 'https:', 'chrome-extension:'].includes(parsed.protocol) && parsed.host) {
+        this.visitedOrigins.add(`${parsed.protocol}//${parsed.host}`);
       }
     } catch {
       /* about:blank, data: and malformed intermediate URLs have no persistent origin to clear */
