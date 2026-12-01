@@ -8,6 +8,23 @@ is a minor version bump and is listed under **Changed** with the migration.
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-01
+
+### Added
+
+- **`--locale <lang>`** runs the browser in that UI language, so `chrome.i18n` and `__MSG_*__`
+  resolve from the matching `_locales` folder, and sets the page locale too. On macOS pikabo sets
+  the browser's per-app `AppleLanguages` just for the launch; on Linux it sets `LANGUAGE` and on
+  Windows it passes `--lang`. The run summary shows the locale.
+- **`--viewport <WxH>`** fixes the page viewport, for example `1280x800` for store screenshots.
+
+### Fixed
+
+- **`openPopup` no longer shrinks the page's real window in headless runs.** Sizing the popup tab
+  resized the one window behind every tab, so `chrome.tabs.captureVisibleTab` captured the page at
+  popup size and screenshot extensions produced cropped images. The window's bounds are now
+  restored once the popup is open.
+
 ## [0.2.0] — 2026-11-11
 
 ### Changed
@@ -79,6 +96,7 @@ First release.
 
 [kac]: https://keepachangelog.com/en/1.1.0/
 [semver]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/sonic0002/pikabo/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/sonic0002/pikabo/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/sonic0002/pikabo/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/sonic0002/pikabo/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/sonic0002/pikabo/releases/tag/v0.1.0
